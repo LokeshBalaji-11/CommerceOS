@@ -8,17 +8,7 @@ Subject: Submission Update – Team Irregulars (Team No. 40) | Deployment Issue
 
 Subject: Submission Update – Team Irregulars (Team No. 40) | Deployment & Post-Deadline Commit Note
 
-Hi Sir,
 
-Our project (CommerceOS) is completely functional and tested on localhost, with all code pushed to our GitHub repository. However, we ran into a cloud deployment failure right before the deadline, and troubleshooting the hosting environment took longer than the remaining submission window.
-
-Please also note that we pushed a couple of frontend fix commits slightly after the deadline while trying to resolve the deployment build error in the repository. If hackathon rules require strict cutoff enforcement, please feel free to evaluate the commit state prior to the deadline—the core application works locally either way.
-
-We have included our complete codebase, documentation, and local setup instructions in the repo. Please let us know if we can share a screen recording of the localhost build or walk through it live during judging.
-
-Thank you,
-
-M. Lokesh Balaji
 
 Team Irregulars (
 
