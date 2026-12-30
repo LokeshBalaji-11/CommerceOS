@@ -11,3 +11,6 @@ dist/
 venv/
 commerceos.db
 graphify-out/
+
+.vercel
+.env.local
