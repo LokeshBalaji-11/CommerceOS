@@ -1,35 +1,22 @@
 "use client";
 
-import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { clsx } from 'clsx';
-import { Check, RotateCcw, X } from 'lucide-react';
-import type { ApprovalQueueItem } from '../src/contracts/types';
+import React, { useState } from 'react';
+import { ApprovalQueueItem } from '../src/contracts/types';
 import { Button } from './Button';
 
 interface ApprovalQueueProps {
   items: ApprovalQueueItem[];
-  onDecide: (proposalId: string, decision: 'approve' | 'reject' | 'rollback') => void;
+  onDecide: (proposalId: string, decision: 'approve' | 'reject' | 'rollback', reason?: string) => void;
+  loadingId?: string | null;
 }
 
-function parsePayload(raw: string): Record<string, string> {
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      return Object.fromEntries(
-        Object.entries(parsed).map(([k, v]) => [k, Array.isArray(v) ? v.join(', ') : String(v)])
-      );
-    }
-    return { raw };
-  } catch {
-    return { raw };
-  }
-}
+export function ApprovalQueueComponent({ items, onDecide, loadingId }: ApprovalQueueProps) {
+  const [rejectingId, setRejectingId] = useState<string | null>(null);
+  const [reasonText, setReasonText] = useState('');
 
-export function ApprovalQueueComponent({ items, onDecide }: ApprovalQueueProps) {
   if (items.length === 0) {
     return (
-      <div className="text-neutral-400 font-mono text-xs p-6 text-center border border-dashed border-white/10 rounded-xl">
+      <div className="text-gray-500 font-mono text-xs p-4 text-center border border-dashed border-white/10 rounded-xl">
         No pending approval items. Sentinel queue is clear.
       </div>
     );
@@ -37,99 +24,110 @@ export function ApprovalQueueComponent({ items, onDecide }: ApprovalQueueProps) 
 
   return (
     <div className="space-y-3">
-      <AnimatePresence initial={false}>
-        {items.map((item) => {
-          const payloadEntries = Object.entries(parsePayload(item.payload));
-          const isApproved = item.status === 'approved';
-          const isRejected = item.status === 'rejected' || item.status === 'rolled_back';
-          const isPending = item.status === 'pending';
+      {items.map((item) => {
+        let payloadParsed: any = {};
+        try {
+          payloadParsed = JSON.parse(item.payload);
+        } catch {
+          payloadParsed = { raw: item.payload };
+        }
 
-          return (
-            <motion.div
-              key={item.proposal_id}
-              layout="position"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-              className={clsx(
-                'p-4 rounded-xl border bg-[#0B0D14]/90 transition-colors space-y-3',
-                isApproved && 'border-[#3DDC97]/40 bg-[#3DDC97]/[0.04]',
-                isRejected && 'border-[#FF5C5C]/40 bg-[#FF5C5C]/[0.04] animate-shake',
-                isPending && 'border-white/10 hover:border-white/20'
-              )}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="text-[#7C9CFF] font-semibold">{item.proposal_id}</span>
-                  <span className="text-neutral-500">/</span>
-                  <span className="text-neutral-200 truncate">{item.agent}</span>
+        const isApproved = item.status === 'approved';
+        const isRejected = item.status === 'rejected' || item.status === 'rolled_back';
+        const isLoading = loadingId === item.proposal_id;
+
+        const cardClasses = isApproved
+          ? 'p-4 rounded-xl border border-emerald-500/40 bg-emerald-500/5 backdrop-blur-md transition-all space-y-3'
+          : isRejected
+          ? 'p-4 rounded-xl border border-rose-500/40 bg-rose-500/5 backdrop-blur-md transition-all space-y-3 animate-shake'
+          : 'p-4 rounded-xl border border-white/10 bg-black/40 backdrop-blur-md transition-all space-y-3 hover:border-white/20';
+
+        const badgeClasses = isApproved
+          ? 'px-2 py-0.5 rounded uppercase text-[10px] tracking-wider bg-emerald-500/20 text-emerald-300'
+          : isRejected
+          ? 'px-2 py-0.5 rounded uppercase text-[10px] tracking-wider bg-rose-500/20 text-rose-300'
+          : 'px-2 py-0.5 rounded uppercase text-[10px] tracking-wider bg-amber-500/20 text-amber-300';
+
+        return (
+          <div key={item.proposal_id} className={cardClasses}>
+            <div className="flex justify-between items-center text-xs font-mono">
+              <span className="text-indigo-400 font-semibold">{item.agent}</span>
+              <span className="text-gray-400">{item.action_type}</span>
+              <span className={badgeClasses}>{item.status}</span>
+            </div>
+
+            <div className="bg-white/5 p-3 rounded-lg font-mono text-xs text-gray-300 space-y-1">
+              <div className="text-gray-500 text-[10px]">PROPOSED DIFF:</div>
+              {Object.entries(payloadParsed).map(([k, v]) => (
+                <div key={k} className="flex justify-between">
+                  <span className="text-gray-400">{k}:</span>
+                  <span className="text-white font-semibold">{String(v)}</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-neutral-400 text-[10px]">{item.action_type}</span>
-                  <span
-                    className={clsx(
-                      'px-2 py-0.5 rounded-full uppercase text-[10px] tracking-wider border',
-                      isApproved && 'bg-[#3DDC97]/15 text-[#3DDC97] border-[#3DDC97]/30',
-                      isRejected && 'bg-[#FF5C5C]/15 text-[#FF8A8A] border-[#FF5C5C]/30',
-                      isPending && 'bg-amber-400/15 text-amber-300 border-amber-400/30'
-                    )}
+              ))}
+            </div>
+
+            {rejectingId === item.proposal_id ? (
+              <div className="space-y-2 pt-2">
+                <input
+                  type="text"
+                  placeholder="Enter rejection reason..."
+                  value={reasonText}
+                  onChange={(e) => setReasonText(e.target.value)}
+                  className="w-full bg-neutral-900 border border-neutral-800 rounded px-3 py-1.5 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-rose-500"
+                />
+                <div className="flex gap-2 justify-end">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setRejectingId(null)}
                   >
-                    {item.status.replace('_', ' ')}
-                  </span>
+                    Cancel
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    disabled={isLoading}
+                    onClick={() => {
+                      onDecide(item.proposal_id, 'reject', reasonText || 'Policy violation / manual rejection');
+                      setRejectingId(null);
+                      setReasonText('');
+                    }}
+                  >
+                    {isLoading ? 'Rejecting...' : 'Confirm Reject'}
+                  </Button>
                 </div>
               </div>
-
-              <div className="bg-white/[0.03] border border-white/[0.06] p-3 rounded-lg font-mono text-xs space-y-1.5">
-                <div className="text-neutral-500 text-[10px] uppercase tracking-wider">
-                  Proposed State Diff
-                </div>
-                {payloadEntries.map(([k, v]) => (
-                  <div key={k} className="flex items-start justify-between gap-4">
-                    <span className="text-neutral-400 shrink-0">{k}</span>
-                    <span className="text-neutral-100 text-right font-medium break-words">
-                      {v}
-                    </span>
-                  </div>
-                ))}
-              </div>
-
-              <div className="flex flex-wrap gap-2 pt-1 justify-end">
+            ) : (
+              <div className="flex gap-2 pt-1 justify-end">
                 <Button
                   size="sm"
                   variant="secondary"
-                  magnetic={false}
-                  disabled={item.status === 'rolled_back'}
+                  disabled={isLoading}
                   onClick={() => onDecide(item.proposal_id, 'rollback')}
                 >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  Rollback
+                  {isLoading ? 'Processing...' : 'Rollback'}
                 </Button>
                 <Button
                   size="sm"
                   variant="danger"
-                  magnetic={false}
-                  disabled={item.status === 'rejected'}
-                  onClick={() => onDecide(item.proposal_id, 'reject')}
+                  disabled={isLoading}
+                  onClick={() => setRejectingId(item.proposal_id)}
                 >
-                  <X className="w-3.5 h-3.5" />
                   Reject
                 </Button>
                 <Button
                   size="sm"
                   variant="primary"
-                  magnetic={false}
-                  disabled={item.status === 'approved'}
+                  disabled={isLoading}
                   onClick={() => onDecide(item.proposal_id, 'approve')}
                 >
-                  <Check className="w-3.5 h-3.5" />
-                  Approve
+                  {isLoading ? 'Approving...' : 'Approve'}
                 </Button>
               </div>
-            </motion.div>
-          );
-        })}
-      </AnimatePresence>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

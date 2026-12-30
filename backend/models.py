@@ -15,6 +15,11 @@ class ProductModel(Base):
     category = Column(String, nullable=False)
     cost = Column(Float, nullable=False)
     price = Column(Float, nullable=False)
+    previous_price = Column(Float, nullable=True)
+    bundle = Column(String, nullable=True)
+    sizing_flag = Column(String, nullable=True)
+    updated_by = Column(String, nullable=True)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     margin = Column(Float, nullable=False) # (price - cost) / price
     stock = Column(Integer, default=0)
     created_at = Column(DateTime, default=utc_now)
@@ -83,6 +88,17 @@ class ReviewModel(Base):
 
     product = relationship("ProductModel", back_populates="reviews")
 
+class DailySalesModel(Base):
+    __tablename__ = "daily_sales"
+    id = Column(Integer, primary_key=True, index=True)
+    product_id = Column(Integer, ForeignKey("products.id"))
+    sku = Column(String, index=True)
+    date = Column(String, index=True) # YYYY-MM-DD
+    units = Column(Integer, nullable=False, default=0)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    product = relationship("ProductModel")
+
 class CampaignModel(Base):
     __tablename__ = "campaigns"
     id = Column(Integer, primary_key=True, index=True)
@@ -142,6 +158,8 @@ class NegotiationThreadModel(Base):
     __tablename__ = "negotiation_threads"
     id = Column(Integer, primary_key=True, index=True)
     thread_id = Column(String, unique=True, index=True)
+    sku = Column(String, nullable=True, index=True)
+    outcome = Column(String, nullable=True) # awaiting_approval, approved, escalated
     topic = Column(String, nullable=False)
     status = Column(String, default="active") # active, resolved, blocked
     created_at = Column(DateTime, default=utc_now)
@@ -154,6 +172,9 @@ class NegotiationMessageModel(Base):
     thread_id = Column(Integer, ForeignKey("negotiation_threads.id"))
     agent = Column(String, nullable=False)
     message = Column(Text, nullable=False)
+    provider = Column(String, default="mock")
+    model = Column(String, default="mock-model")
+    latency_ms = Column(Integer, default=15)
     timestamp = Column(DateTime, default=utc_now)
 
     thread = relationship("NegotiationThreadModel", back_populates="messages")

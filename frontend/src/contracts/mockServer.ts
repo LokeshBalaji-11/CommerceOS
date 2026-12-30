@@ -464,17 +464,32 @@ export type ReplayCallback = (step: DemoStep) => void;
 
 export class MockEventReplayer {
   private timers: ReturnType<typeof setTimeout>[] = [];
+  private subscribers: Array<(event: SystemEvent) => void> = [];
+
+  public subscribe(callback: (event: SystemEvent) => void) {
+    this.subscribers.push(callback);
+    return () => {
+      this.subscribers = this.subscribers.filter((subscriber) => subscriber !== callback);
+    };
+  }
+
+  private emit(event: SystemEvent) {
+    this.subscribers.forEach((subscriber) => subscriber(event));
+  }
 
   public clear() {
     this.timers.forEach((t) => clearTimeout(t));
     this.timers = [];
   }
 
-  public replaySequence(sequenceId: string, onStep: ReplayCallback) {
+  public replaySequence(sequenceId: string, onStep?: ReplayCallback) {
     const seq = DEMO_SEQUENCES[sequenceId];
     if (!seq) return;
     seq.events.forEach((step) => {
-      const id = setTimeout(() => onStep(step), step.delay_ms);
+      const id = setTimeout(() => {
+        this.emit(step.event);
+        onStep?.(step);
+      }, step.delay_ms);
       this.timers.push(id);
     });
   }
