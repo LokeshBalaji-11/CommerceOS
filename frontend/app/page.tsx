@@ -533,12 +533,19 @@ export default function Home() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <a
+            href="#control-plane"
+            className="md:hidden px-2.5 py-1.5 rounded-lg border border-white/12 bg-white/[0.06] text-[11px] font-medium text-neutral-200 hover:text-white"
+          >
+            Control
+          </a>
           <Button
             size="sm"
             variant="secondary"
             magnetic={false}
             onClick={() => runScenario('dead-stock-negotiation')}
             disabled={runningScenario !== null}
+            aria-label="Run dead-stock negotiation scenario"
           >
             <Play className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Run Negotiation</span>
@@ -740,7 +747,8 @@ export default function Home() {
         {/* RIGHT: Obsidian Multi-Agent Control Plane */}
         {viewMode !== 'storefront' && (
           <section
-            className={`bg-[#07080C] text-white px-5 py-8 sm:p-10 lg:p-12 flex flex-col justify-between ${
+            id="control-plane"
+            className={`bg-[#07080C] text-white px-5 py-8 sm:p-10 lg:p-12 flex flex-col justify-between scroll-mt-14 ${
               viewMode === 'split' ? 'lg:col-span-6' : 'max-w-7xl mx-auto w-full'
             }`}
           >

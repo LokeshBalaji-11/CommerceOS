@@ -187,30 +187,37 @@ export function AgentGraph({ activeAgent, selectedAgent, onSelectAgent }: AgentG
 
   return (
     <div className="space-y-3">
-      <div className="w-full h-[340px] bg-[#0B0D14] rounded-xl border border-white/10 overflow-hidden relative">
-        <div className="absolute top-3 left-3 z-10 pointer-events-none flex items-center gap-2 bg-[#07080C]/85 border border-white/10 rounded-full px-2.5 py-1">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#3DDC97]" />
-          <span className="font-mono text-[10px] text-neutral-300 uppercase tracking-wider">
-            Event Bus Topology — Click Node to Inspect
+      <div className="w-full bg-[#0B0D14] rounded-xl border border-white/10 overflow-hidden">
+        <div className="px-3.5 py-2 border-b border-white/10 flex items-center justify-between gap-2 bg-[#07080C]/70">
+          <div className="flex items-center gap-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#3DDC97]" />
+            <span className="font-mono text-[10px] text-neutral-300 uppercase tracking-wider">
+              Event Bus Topology
+            </span>
+          </div>
+          <span className="font-mono text-[10px] text-neutral-500">
+            Click node to inspect
           </span>
         </div>
 
-        <ReactFlow
-          nodes={nodes}
-          edges={edges}
-          nodeTypes={nodeTypes}
-          onNodeClick={(_evt, node) => {
-            if (onSelectAgent) onSelectAgent(node.id as AgentKey);
-          }}
-          fitView
-          fitViewOptions={{ padding: 0.2 }}
-          proOptions={{ hideAttribution: false }}
-          nodesDraggable={false}
-          className="bg-transparent"
-        >
-          <Background color="rgba(255,255,255,0.06)" gap={20} size={1} />
-          <Controls showInteractive={false} className="!bg-[#0D0F16] !border !border-white/10 !rounded-lg overflow-hidden" />
-        </ReactFlow>
+        <div className="w-full h-[360px] relative">
+          <ReactFlow
+            nodes={nodes}
+            edges={edges}
+            nodeTypes={nodeTypes}
+            onNodeClick={(_evt, node) => {
+              if (onSelectAgent) onSelectAgent(node.id as AgentKey);
+            }}
+            fitView
+            fitViewOptions={{ padding: 0.28 }}
+            proOptions={{ hideAttribution: false }}
+            nodesDraggable={false}
+            className="bg-transparent"
+          >
+            <Background color="rgba(255,255,255,0.06)" gap={20} size={1} />
+            <Controls showInteractive={false} className="!bg-[#0D0F16] !border !border-white/10 !rounded-lg overflow-hidden" />
+          </ReactFlow>
+        </div>
       </div>
 
       {focused && (
