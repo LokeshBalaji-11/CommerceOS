@@ -1,6 +1,6 @@
 import os
 import random
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from sqlalchemy.orm import Session
 from backend.database import SessionLocal, init_db, engine
 from backend.models import (
@@ -96,7 +96,7 @@ def seed_database():
             payment_method=pm,
             status=status,
             rto_risk=rto,
-            created_at=datetime.utcnow() - timedelta(days=random.randint(1, 30))
+            created_at=datetime.now(timezone.utc) - timedelta(days=random.randint(1, 30))
         )
         db.add(order)
         db.flush()

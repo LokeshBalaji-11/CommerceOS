@@ -1,8 +1,11 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy import Column, Integer, String, Float, Boolean, DateTime, Text, ForeignKey
 from sqlalchemy.orm import declarative_base, relationship
 
 Base = declarative_base()
+
+def utc_now():
+    return datetime.now(timezone.utc)
 
 class ProductModel(Base):
     __tablename__ = "products"
@@ -14,7 +17,7 @@ class ProductModel(Base):
     price = Column(Float, nullable=False)
     margin = Column(Float, nullable=False) # (price - cost) / price
     stock = Column(Integer, default=0)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=utc_now)
 
     inventory = relationship("InventoryModel", back_populates="product", uselist=False)
     price_history = relationship("PriceHistoryModel", back_populates="product")
@@ -27,7 +30,7 @@ class InventoryModel(Base):
     sku = Column(String, index=True)
     age_days = Column(Integer, default=0)
     warehouse_location = Column(String, default="Main-WH")
-    updated_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=utc_now)
 
     product = relationship("ProductModel", back_populates="inventory")
 
@@ -38,7 +41,7 @@ class CustomerModel(Base):
     name = Column(String, nullable=False)
     email = Column(String, nullable=False)
     risk_score = Column(Float, default=0.0)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=utc_now)
 
     orders = relationship("OrderModel", back_populates="customer")
 
@@ -51,7 +54,7 @@ class OrderModel(Base):
     payment_method = Column(String, nullable=False) # COD or prepaid
     status = Column(String, default="completed") # pending, completed, cancelled, returned, rto_risk
     rto_risk = Column(Float, default=0.0)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=utc_now)
 
     customer = relationship("CustomerModel", back_populates="orders")
     returns = relationship("ReturnModel", back_populates="order")
@@ -63,7 +66,7 @@ class ReturnModel(Base):
     order_id = Column(Integer, ForeignKey("orders.id"))
     reason_text = Column(String, nullable=False)
     status = Column(String, default="requested") # requested, approved, refunded, rejected
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=utc_now)
 
     order = relationship("OrderModel", back_populates="returns")
 
@@ -76,7 +79,7 @@ class ReviewModel(Base):
     comment = Column(Text, nullable=False)
     is_suspicious = Column(Boolean, default=False)
     sentiment = Column(String, default="neutral")
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=utc_now)
 
     product = relationship("ProductModel", back_populates="reviews")
 
@@ -88,7 +91,7 @@ class CampaignModel(Base):
     status = Column(String, default="active")
     budget = Column(Float, default=0.0)
     roi_estimate = Column(Float, default=0.0)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=utc_now)
 
 class PriceHistoryModel(Base):
     __tablename__ = "price_history"
@@ -97,7 +100,7 @@ class PriceHistoryModel(Base):
     old_price = Column(Float, nullable=False)
     new_price = Column(Float, nullable=False)
     changed_by = Column(String, nullable=False) # agent name
-    timestamp = Column(DateTime, default=datetime.utcnow)
+    timestamp = Column(DateTime, default=utc_now)
 
     product = relationship("ProductModel", back_populates="price_history")
 
@@ -108,7 +111,7 @@ class AuditLogModel(Base):
     agent = Column(String, nullable=False)
     details = Column(Text, nullable=False)
     status = Column(String, default="logged")
-    timestamp = Column(DateTime, default=datetime.utcnow)
+    timestamp = Column(DateTime, default=utc_now)
 
 class ApprovalQueueModel(Base):
     __tablename__ = "approval_queue"
@@ -118,7 +121,7 @@ class ApprovalQueueModel(Base):
     action_type = Column(String, nullable=False)
     payload = Column(Text, nullable=False)
     status = Column(String, default="pending") # pending, approved, rejected, rolled_back
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=utc_now)
 
 class EventModel(Base):
     __tablename__ = "events"
@@ -126,14 +129,14 @@ class EventModel(Base):
     event_type = Column(String, nullable=False)
     source_agent = Column(String, nullable=False)
     payload = Column(Text, nullable=False)
-    timestamp = Column(DateTime, default=datetime.utcnow)
+    timestamp = Column(DateTime, default=utc_now)
 
 class SnapshotModel(Base):
     __tablename__ = "snapshots"
     id = Column(Integer, primary_key=True, index=True)
     snapshot_key = Column(String, unique=True, index=True)
     state_data = Column(Text, nullable=False)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=utc_now)
 
 class NegotiationThreadModel(Base):
     __tablename__ = "negotiation_threads"
@@ -141,7 +144,7 @@ class NegotiationThreadModel(Base):
     thread_id = Column(String, unique=True, index=True)
     topic = Column(String, nullable=False)
     status = Column(String, default="active") # active, resolved, blocked
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=utc_now)
 
     messages = relationship("NegotiationMessageModel", back_populates="thread")
 
@@ -151,6 +154,6 @@ class NegotiationMessageModel(Base):
     thread_id = Column(Integer, ForeignKey("negotiation_threads.id"))
     agent = Column(String, nullable=False)
     message = Column(Text, nullable=False)
-    timestamp = Column(DateTime, default=datetime.utcnow)
+    timestamp = Column(DateTime, default=utc_now)
 
     thread = relationship("NegotiationThreadModel", back_populates="messages")

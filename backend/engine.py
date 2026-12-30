@@ -1,16 +1,16 @@
 import yaml
 import json
 import asyncio
-from datetime import datetime
-from typing import Dict, List, Any
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Dict, List, Any, Tuple
 from sqlalchemy.orm import Session
 from backend.database import SessionLocal
-from backend.models import AuditLogModel, ApprovalQueueModel, EventModel
 from backend.repositories import EventRepository
 from backend.llm_adapter import llm_adapter
 
-# Load policies.yaml
-POLICIES_PATH = "backend/policies.yaml"
+# Load policies.yaml relative to this module so it works from any cwd
+POLICIES_PATH = Path(__file__).resolve().parent / "policies.yaml"
 def load_policies():
     try:
         with open(POLICIES_PATH, "r") as f:
@@ -96,7 +96,13 @@ class SentinelGuard:
 class AgentEngine:
     def __init__(self):
         self.activities: List[Dict[str, Any]] = []
-        self.subscribers: List[asyncio.Queue] = []
+        self.subscribers: List[Tuple[asyncio.AbstractEventLoop, asyncio.Queue]] = []
+
+    def add_subscriber(self, loop: asyncio.AbstractEventLoop, q: asyncio.Queue):
+        self.subscribers.append((loop, q))
+
+    def remove_subscriber(self, q: asyncio.Queue):
+        self.subscribers = [(lp, sub_q) for lp, sub_q in self.subscribers if sub_q is not q]
 
     def log_activity(self, agent: str, read: List[str], wrote: List[str], handed_off_to: str, reasoning: str, provider: str = "mock", model: str = "mock-model", latency_ms: int = 0):
         activity = {
@@ -104,15 +110,22 @@ class AgentEngine:
             "read": read,
             "wrote": wrote,
             "handed_off_to": handed_off_to,
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "reasoning": reasoning,
             "provider": provider,
             "model": model,
             "latency_ms": latency_ms
         }
         self.activities.append(activity)
-        for q in self.subscribers:
-            asyncio.create_task(q.put(activity))
+        # Keep in-memory telemetry bounded
+        if len(self.activities) > 200:
+            self.activities = self.activities[-200:]
+        for loop, q in list(self.subscribers):
+            try:
+                if not loop.is_closed():
+                    loop.call_soon_threadsafe(q.put_nowait, activity)
+            except RuntimeError:
+                self.remove_subscriber(q)
         return activity
 
     async def broadcast_event(self, event_type: str, source_agent: str, payload: dict):

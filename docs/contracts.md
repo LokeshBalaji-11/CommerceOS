@@ -84,7 +84,7 @@ This document defines the complete interface contract between the FastAPI backen
   "score_breakdown": {
     "margin_compliance": 0.0,
     "inventory_turnover": 0.9,
-    "profit_guard": "VIOLATED (Margin floor 20% > Proposed 12%)"
+    "profit_guard": "VIOLATED (Margin floor 12% > Proposed 9.1%)"
   }
 }
 ```
@@ -111,7 +111,7 @@ This document defines the complete interface contract between the FastAPI backen
   "audit_id": "aud_881",
   "action": "PRICE_CHANGE_REJECTED",
   "agent": "Sentinel",
-  "details": "Profit Guard blocked markdown on SKU-8821: Margin 12% is below 20% floor.",
+  "details": "Profit Guard blocked markdown on SKU-8821: Margin 9.1% is below 12% floor.",
   "status": "rolled_back",
   "timestamp": "2026-11-28T12:00:01Z"
 }

@@ -1,10 +1,10 @@
 from sqlalchemy.orm import Session
 from backend.models import (
-    ProductModel, InventoryModel, CustomerModel, OrderModel,
-    ReturnModel, ReviewModel, CampaignModel, PriceHistoryModel,
-    AuditLogModel, ApprovalQueueModel, EventModel, SnapshotModel,
-    NegotiationThreadModel, NegotiationMessageModel
+    ProductModel, InventoryModel, OrderModel,
+    ReturnModel, ReviewModel, AuditLogModel,
+    ApprovalQueueModel, EventModel
 )
+
 
 class ProductRepository:
     @staticmethod
@@ -15,15 +15,30 @@ class ProductRepository:
     def get_by_sku(db: Session, sku: str):
         return db.query(ProductModel).filter(ProductModel.sku == sku).first()
 
+
+class InventoryRepository:
+    @staticmethod
+    def get_all(db: Session):
+        return db.query(InventoryModel).all()
+
+
 class OrderRepository:
     @staticmethod
     def get_all(db: Session):
         return db.query(OrderModel).all()
 
+
 class ReturnRepository:
     @staticmethod
     def get_all(db: Session):
         return db.query(ReturnModel).all()
+
+
+class ReviewRepository:
+    @staticmethod
+    def get_all(db: Session):
+        return db.query(ReviewModel).all()
+
 
 class EventRepository:
     @staticmethod
@@ -38,7 +53,12 @@ class EventRepository:
         db.refresh(event)
         return event
 
+
 class AuditRepository:
+    @staticmethod
+    def get_all(db: Session):
+        return db.query(AuditLogModel).order_by(AuditLogModel.timestamp.desc()).all()
+
     @staticmethod
     def log(db: Session, action: str, agent: str, details: str, status: str = "logged"):
         entry = AuditLogModel(action=action, agent=agent, details=details, status=status)
@@ -46,6 +66,7 @@ class AuditRepository:
         db.commit()
         db.refresh(entry)
         return entry
+
 
 class ApprovalRepository:
     @staticmethod
@@ -58,4 +79,18 @@ class ApprovalRepository:
 
     @staticmethod
     def get_all(db: Session):
-        return db.query(ApprovalQueueModel).all()
+        return db.query(ApprovalQueueModel).order_by(ApprovalQueueModel.created_at.desc()).all()
+
+    @staticmethod
+    def get_by_proposal_id(db: Session, proposal_id: str):
+        return db.query(ApprovalQueueModel).filter(ApprovalQueueModel.proposal_id == proposal_id).first()
+
+    @staticmethod
+    def update_status(db: Session, proposal_id: str, status: str):
+        item = ApprovalRepository.get_by_proposal_id(db, proposal_id)
+        if not item:
+            return None
+        item.status = status
+        db.commit()
+        db.refresh(item)
+        return item
