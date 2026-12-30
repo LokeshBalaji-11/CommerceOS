@@ -8,7 +8,7 @@ dev: install
 	@$(MAKE) backend & $(MAKE) frontend & wait
 
 backend:
-	python -m uvicorn backend.main:app --port $${BACKEND_PORT:-8000}
+	python -m uvicorn backend.main:app --reload --port $${BACKEND_PORT:-8000}
 
 frontend:
 	cd frontend && npm run dev -- --port $${FRONTEND_PORT:-3000}

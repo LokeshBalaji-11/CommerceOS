@@ -17,9 +17,9 @@ export function Card({
   return (
     <div
       className={clsx(
-        'rounded-xl p-5 transition-all duration-300 relative overflow-hidden',
-        variant === 'dark' ? 'glass-panel text-white' : 'glass-panel-light text-[#111] bg-white/80',
-        glow && 'shadow-[0_0_30px_rgba(124,156,255,0.15)] border-indigo-500/30',
+        'rounded-xl p-5 transition-colors duration-200 relative overflow-hidden',
+        variant === 'dark' ? 'glass-panel text-white' : 'glass-panel-light text-[#111]',
+        glow && 'border-[#7C9CFF]/35 bg-[#7C9CFF]/[0.05]',
         className
       )}
       {...props}

@@ -1,41 +1,41 @@
-.env
-__pycache__/
-*.pyc
-*.pyo
-node_modules/
-.next/
-*.db
-*.sqlite3
-dist/
-.venv/
-venv/
-commerceos.db
-graphify-out/
 # secrets
 .env
 .env.*
+.env.local
 !.env.example
+
+# deployment
+.vercel
+
 # python
 .venv/
 venv/
 __pycache__/
 *.pyc
+*.pyo
 .pytest_cache/
+
 # databases
 *.db
 *.sqlite
 *.sqlite3
+commerceos.db
+
 # node / next
 node_modules/
 .next/
 out/
+dist/
+
 # test output
 test-results/
 playwright-report/
+
 # videos
 *.mp4
 *.mov
 *.mkv
+
 # editor and OS
 .vscode/
 .idea/
@@ -43,4 +43,4 @@ Thumbs.db
 desktop.ini
 .claude/settings.local.json
 .playwright-mcp/
-.playwright-mcp/
+graphify-out/

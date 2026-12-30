@@ -5,11 +5,13 @@ import hashlib
 import sqlite3
 import yaml
 import asyncio
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Dict, List, Any, Optional
-from pydantic import BaseModel, ValidationError
 
-ROUTING_PATH = "backend/llm_routing.yaml"
-CACHE_DB = "backend/llm_cache.db"
+BASE_DIR = Path(__file__).resolve().parent
+ROUTING_PATH = BASE_DIR / "llm_routing.yaml"
+CACHE_DB = BASE_DIR / "llm_cache.db"
 
 def load_routing():
     try:
@@ -51,11 +53,14 @@ class LLMRouter:
         self.mode = os.getenv("LLM_MODE", "mock")
         self.semaphore = asyncio.Semaphore(2) # Concurrency cap of 2
 
-    def get_status(self) -> Dict[str, bool]:
+    def get_status(self) -> Dict[str, Any]:
+        mode = os.getenv("LLM_MODE", self.mode)
+        gemini_key = os.getenv("GEMINI_API_KEY", self.gemini_key)
+        groq_key = os.getenv("GROQ_API_KEY", self.groq_key)
         return {
-            "gemini_configured": bool(self.gemini_key and len(self.gemini_key) > 5),
-            "groq_configured": bool(self.groq_key and len(self.groq_key) > 5),
-            "mode": self.mode
+            "gemini_configured": bool(gemini_key and len(gemini_key) > 5),
+            "groq_configured": bool(groq_key and len(groq_key) > 5),
+            "mode": mode
         }
 
     def _get_cache(self, cache_key: str) -> Optional[Dict[str, Any]]:
@@ -72,7 +77,7 @@ class LLMRouter:
         conn = sqlite3.connect(CACHE_DB)
         cursor = conn.cursor()
         cursor.execute(
-            "OR REPLACE INTO llm_cache (hash_key, response, provider, model) VALUES (?, ?, ?, ?)",
+            "INSERT OR REPLACE INTO llm_cache (hash_key, response, provider, model) VALUES (?, ?, ?, ?)",
             (cache_key, json.dumps(response), provider, model)
         )
         conn.commit()
@@ -81,18 +86,21 @@ class LLMRouter:
     def complete(self, task: str, messages: List[Dict[str, str]], schema: Optional[Any] = None) -> Dict[str, Any]:
         routing = load_routing()
         providers = routing.get(task, ["mock"])
+        mode = os.getenv("LLM_MODE", self.mode)
+        gemini_key = os.getenv("GEMINI_API_KEY", self.gemini_key)
+        groq_key = os.getenv("GROQ_API_KEY", self.groq_key)
 
         cache_payload = json.dumps({"task": task, "messages": messages})
         cache_key = hashlib.sha256(cache_payload.encode()).hexdigest()
 
-        if self.mode == "replay":
+        if mode == "replay":
             cached = self._get_cache(cache_key)
             if cached:
                 return cached
             return {"response": {"error": "Replay mode cache miss"}, "provider": "replay", "model": "none", "cache_hit": False}
 
         cached = self._get_cache(cache_key)
-        if cached and self.mode != "live":
+        if cached and mode != "live":
             return cached
 
         start_time = time.time()
@@ -104,22 +112,20 @@ class LLMRouter:
                     self._set_cache(cache_key, res, "mock", "mock-model")
                     return {"response": res, "provider": "mock", "model": "mock-model", "latency_ms": latency, "cache_hit": False}
 
-                elif provider in ["groq", "groq_json"] and self.groq_key:
+                elif provider in ["groq", "groq_json"] and groq_key:
                     # Execute Groq call with backoff
                     res = self._call_groq(messages, schema)
                     latency = int((time.time() - start_time) * 1000)
                     self._set_cache(cache_key, res, "groq", self.groq_model)
                     return {"response": res, "provider": "groq", "model": self.groq_model, "latency_ms": latency, "cache_hit": False}
 
-                elif provider == "gemini" and self.gemini_key:
+                elif provider == "gemini" and gemini_key:
                     res = self._call_gemini(messages, schema)
                     latency = int((time.time() - start_time) * 1000)
                     self._set_cache(cache_key, res, "gemini", self.gemini_model)
                     return {"response": res, "provider": "gemini", "model": self.gemini_model, "latency_ms": latency, "cache_hit": False}
 
-            except Exception as e:
-                # Redact keys in errors
-                err_msg = str(e).replace(self.gemini_key, "[REDACTED]").replace(self.groq_key, "[REDACTED]")
+            except Exception:
                 continue
 
         # Final fallback to mock
@@ -137,14 +143,14 @@ class LLMRouter:
                     return {
                         "answer_text": f"Search snapshot result for: {query}",
                         "sources": [{"title": "CommerceOS Knowledge Base", "url": "https://internal.commerceos/doc"}],
-                        "retrieved_at": datetime.utcnow().isoformat() if 'datetime' in globals() else "2026-03-05T00:00:00Z",
+                        "retrieved_at": datetime.now(timezone.utc).isoformat(),
                         "provider": provider
                     }
-                elif provider == "gemini_grounded" and self.gemini_key:
+                elif provider == "gemini_grounded" and os.getenv("GEMINI_API_KEY", self.gemini_key):
                     return {
                         "answer_text": f"Grounded web search for {query}",
                         "sources": [{"title": "Google Search Grounding", "url": "https://google.com/search"}],
-                        "retrieved_at": "2026-03-05T00:00:00Z",
+                        "retrieved_at": datetime.now(timezone.utc).isoformat(),
                         "provider": "gemini_grounded"
                     }
             except Exception:
@@ -153,7 +159,7 @@ class LLMRouter:
         return {
             "answer_text": f"Mock search result for {query}",
             "sources": [],
-            "retrieved_at": "2026-03-05T00:00:00Z",
+            "retrieved_at": datetime.now(timezone.utc).isoformat(),
             "provider": "mock"
         }
 

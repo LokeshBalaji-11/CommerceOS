@@ -1,13 +1,15 @@
 @import "tailwindcss";
 
-@theme {
-  --font-display: "Space Grotesk", sans-serif;
-  --font-sans: "Inter", sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
+@theme inline {
+  --font-display: var(--font-space), "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), "JetBrains Mono", ui-monospace, monospace;
 
   --color-store-bg: #F6F3EE;
+  --color-store-surface: #FFFFFF;
   --color-store-text: #111111;
   --color-command-bg: #07080C;
+  --color-command-surface: #0D0F16;
 
   --color-agent-concierge: #5EEAD4;
   --color-agent-merchant: #F5B94A;
@@ -25,78 +27,159 @@
   --command-bg: #07080C;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   background-color: var(--command-bg);
   color: #ffffff;
-  font-family: var(--font-sans), sans-serif;
+  font-family: var(--font-sans);
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
 }
 
-html:not([data-preloader="on"]) #preloader-overlay {
-  display: none !important;
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
-@keyframes gradientMesh {
-  0% { transform: translate(0px, 0px) scale(1); }
-  33% { transform: translate(30px, -50px) scale(1.1); }
-  66% { transform: translate(-20px, 20px) scale(0.95); }
-  100% { transform: translate(0px, 0px) scale(1); }
-}
-
-.animate-mesh-1 {
-  animation: gradientMesh 12s ease-in-out infinite;
-}
-
-.animate-mesh-2 {
-  animation: gradientMesh 15s ease-in-out infinite reverse;
-}
-.film-grain {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  pointer-events: none;
-  z-index: 9999;
-  opacity: 0.035;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
-}
-
-/* Glass panel */
+/* Precision hairline surfaces */
 .glass-panel {
   background: rgba(255, 255, 255, 0.03);
   backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  box-shadow: 0 12px 32px -18px rgba(0, 0, 0, 0.7);
 }
 
 .glass-panel-light {
-  background: rgba(17, 17, 17, 0.02);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(17, 17, 17, 0.08);
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(17, 17, 17, 0.09);
+  box-shadow: 0 10px 28px -18px rgba(17, 17, 17, 0.22);
 }
 
-/* Hide native scrollbars completely while preserving smooth touch/trackpad scroll */
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
+/* Focus rings */
+:focus-visible {
+  outline: 2px solid #7C9CFF;
+  outline-offset: 2px;
 }
 
-/* Thin custom scrollbars */
+/* Scrollbar theming */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 7px;
+  height: 7px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
-  border-radius: 9999px;
+  background: rgba(148, 163, 184, 0.28);
+  border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.3);
+  background: rgba(148, 163, 184, 0.48);
+}
+
+/* Keyframes */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(3px); }
+}
+
+@keyframes pulseRing {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-shake {
+  animation: shake 0.4s ease-in-out;
+}
+
+.animate-pulse-ring {
+  animation: pulseRing 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+}
+
+/* Subtle React Flow overrides to match command plane */
+.react-flow__attribution {
+  background: rgba(7, 8, 12, 0.7) !important;
+  color: rgba(255, 255, 255, 0.4) !important;
+  font-size: 9px !important;
+  border-radius: 6px 0 0 0;
+  padding: 2px 6px !important;
+}
+.react-flow__attribution a {
+  color: rgba(255, 255, 255, 0.55) !important;
+}
+.react-flow__controls-button {
+  background: #0d0f16 !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  fill: #e2e8f0 !important;
+  color: #e2e8f0 !important;
+}
+.react-flow__controls-button:hover {
+  background: #1a1e2e !important;
+}
+
+/* Range input styling for Profit Guard sandbox */
+input[type="range"].guard-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  outline: none;
+}
+input[type="range"].guard-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 2px solid #07080C;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+input[type="range"].guard-range::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fadeIn,
+  .animate-shake,
+  .animate-pulse-ring {
+    animation: none !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
 }

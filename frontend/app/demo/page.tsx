@@ -716,11 +716,13 @@ export default function DemoPage() {
       </div>
 
       {/* Cart Drawer */}
-      <CartDrawer 
-        isOpen={cartOpen} 
-        onClose={() => setCartOpen(false)} 
+      <CartDrawer
+        isOpen={cartOpen}
+        onClose={() => setCartOpen(false)}
         items={cart}
         onRemove={removeFromCart}
+        onUpdateQty={updateCartQty}
+        onAddToCart={addToCart}
         onCheckout={() => alert('Proceeding to secure checkout...')}
       />
 
